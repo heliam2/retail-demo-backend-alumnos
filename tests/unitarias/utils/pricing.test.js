@@ -148,6 +148,31 @@ describe("calculateOrderTotals", () => {
     expect(res).toEqual({ error: "Cupon no existe" });
   });
 
+  it("CP-027: rechaza el segundo uso de un cupon unico sin aplicar otro descuento", () => {
+    // The case matrix defines the outcome; these synthetic inputs describe the
+    // customer and prior redemption that pricing does not currently accept.
+    const customerEmail = "cliente-cp027@example.test";
+    const couponCode = "UNICO10";
+    const result = calculateOrderTotals({
+      items: [{ productId: 1, quantity: 1 }],
+      products,
+      coupons: [{
+        code: couponCode,
+        active: true,
+        expiresAt: futureDate(),
+        minOrderAmount: 0,
+        discountPercent: 10,
+        singleUse: true,
+      }],
+      couponCode,
+      customerEmail,
+      couponRedemptions: [{ couponCode, customerEmail }],
+    });
+
+    expect([result.error, result.discount ?? 0, result.couponApplied ?? null])
+      .toEqual([expect.any(String), 0, null]);
+  });
+
   it("un couponCode vacio no genera error aunque no haya cupon valido", () => {
     const items = [{ productId: 2, quantity: 1 }];
     const res = calculateOrderTotals({ items, products, coupons, couponCode: "" });
