@@ -4,7 +4,7 @@
 // equivalencia y valores limite (boundary values).
 // -----------------------------------------------------------------------
 
-const TAX_RATE = 0.19; // IVA 19%
+const TAX_RATE = 0.21; // IVA 21%
 const FREE_SHIPPING_THRESHOLD = 30000; // CLP
 const SHIPPING_COST = 3000; // CLP
 
