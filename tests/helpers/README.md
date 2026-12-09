@@ -5,6 +5,8 @@ Capa 2 y capa 4 de la arquitectura: lo que usan las pruebas de varios niveles.
 | Archivo | Qué es |
 |---|---|
 | `datos.js` | Los datos del seed en un solo lugar: usuarios, cupones, productos y reglas de precio |
+| `v137-data.js` | Datos sintéticos compartidos por Karate oficial y el helper Jest |
+| `v137.js` | Preparación y cierre de la API local en Jest/Supertest |
 
 ## Por qué existe
 
@@ -24,5 +26,5 @@ flujo que verifica en vez de como una secuencia de peticiones HTTP.
 
 Los equivalentes en las otras herramientas:
 
-- Karate → `../karate-config.js`
-- Playwright → `tests/e2e/demo-clase11/datos/` en el repositorio del frontend
+- Karate oficial → `../entrega-v137/support/` y `../entrega-v137/fixtures.cjs`
+- Playwright → `tests/e2e/support/datos/` y `tests/e2e/support/fixture.js` en el repositorio del frontend

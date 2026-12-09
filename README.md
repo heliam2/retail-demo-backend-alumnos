@@ -1,5 +1,34 @@
 # QA Retail — Backend
 
+## Ejecutar las pruebas de entrega
+
+Desde esta carpeta, en PowerShell:
+
+```powershell
+npm.cmd run karate:oficial
+```
+
+Ejecuta los **73 escenarios activos de componente e integración**, sin Jest y
+sin levantar el backend manualmente. Requiere Node, dependencias ya instaladas
+y Java/JBang con Karate 1.5.2 en caché; no instala ni descarga herramientas.
+Usa solo servidores loopback y datos sintéticos descartables independientes.
+
+Las rutas de los reportes nuevos y saneados se imprimen al terminar, incluso
+si fallan aserciones: JSON `target/karate-oficial-<UTC>-<id>.json` y HTML nativo
+`target/khtml-<id>/karate-summary.html`. Abre este último en un navegador local
+y conserva su carpeta completa para navegar a escenarios, pasos y estados de fallo.
+Los dumps HTTP y stack traces se omiten; el JSON conserva diagnósticos tipados
+con estado e importes esperados/observados cuando están disponibles. Los valores
+sensibles se enmascaran; si la
+verificación de seguridad o coherencia falla, el HTML se retiene y la salida
+es `2`. No se publica ni sube evidencia. El archivo `*.artifacts.json` adjunto
+inventaría rutas, tamaños, SHA-256 y limpieza.
+Salida `0`: pasa todo; `1`: aserciones fallidas; `2`: bloqueo o ejecución/cierre
+incompletos. CP-045/074 están fuera de alcance y no se cuentan como aprobados.
+La [guía de pruebas](tests/README.md) explica selección, fuentes y límites.
+
+## Aplicación y material docente
+
 La **API REST completa** que le da vida a la tienda simulada "ChileRetail": maneja
 catálogo, autenticación, carro, checkout, órdenes, reseñas, wishlist, direcciones y
 envíos con lógica de negocio real (no son mocks ni respuestas fijas). Es la mitad
@@ -7,7 +36,7 @@ backend del proyecto — el frontend vive en el repo hermano
 [`retail-demo-frontend`](https://github.com/heliam2/retail-demo-frontend-alumnos);
 
 Pensado como campo de práctica de QA: además de servir la API, viene con las
-**pruebas unitarias ya escritas** (13 suites, 108 tests Jest) como referencia. Las
+**pruebas unitarias ya escritas** (suites docentes Jest y regresiones adicionales) como referencia. Las
 **pruebas de componente y de integración las escribes tú**. Incluye un hook
 (`POST /api/test/reset`) para resetear el estado y practicar sin miedo a romper nada.
 
@@ -68,12 +97,9 @@ Puedes ejecutar toda la colección en orden con **Run collection**. Las peticion
 
 ## Cómo correr los tests
 
-```bash
-npm test                                        # Jest: pruebas unitarias — 13 suites, 108 tests
-npx jest --coverage --coverageReporters=text    # con cobertura
-
-npx jest tests/unitarias/repositories/cart.repository.test.js   # un archivo puntual
-```
+El comando de entrega está al inicio de este documento. Las pruebas están
+organizadas **por nivel y dominio**. La [guía de pruebas](tests/README.md)
+explica las suites, la selección por CP y los reportes. La guía incluye trazabilidad portable por CP, preparación Windows/POSIX y resultados locales separados por herramienta. No requiere el repositorio del curso ni un servidor compartido.
 
 ### Credenciales de demo
 
@@ -164,7 +190,7 @@ o ábrelo con cualquier visor de OpenAPI.
 1. `subtotal` = Σ (precio × cantidad).
 2. Valida cupón: existencia, `active`, no expirado, `subtotal ≥ minOrderAmount`. Si falla → `{ error }`.
 3. `discount` = redondeo(subtotal × %).
-4. `tax` = **19% IVA sobre (subtotal − descuento)**.
+4. `tax` = **21% IVA en el ejercicio publicado**, sobre (subtotal − descuento). Los oráculos independientes de la matriz conservan **19%**; esa discrepancia debe permanecer visible.
 5. `shipping` = **$0 si (subtotal − descuento) ≥ $30.000**, si no **$3.000**.
 6. `total` = base + IVA + envío.
 
@@ -177,44 +203,23 @@ Normaliza, valida cuerpo + dígito verificador con **algoritmo módulo 11**, y f
 
 ---
 
-## Tests — qué viene hecho y qué te toca
+## Pruebas disponibles
 
-Este repositorio trae **solo las pruebas unitarias**. Los otros dos niveles son tu
-trabajo:
+| Nivel | Organización | Alcance |
+|---|---|---|
+| Unitaria | `tests/unitarias/` | Lógica, middleware y repositorios; conserva las suites docentes. |
+| Contrato | `tests/contrato/openapi/` | Correspondencia OpenAPI y rutas implementadas. |
+| Componente | `tests/entrega-v137/componentes/` | API oficial por HTTP con colaboradores doblados; demos en `tests/componentes/`. |
+| Integración | `tests/entrega-v137/integracion/` | API oficial con repositorios y JSON reales; despacho, direcciones y demos en `tests/integracion/`. |
+| E2E API | `tests/e2e/checkout/` | Recorrido de compra de Karate, no interfaz. |
+| E2E UI | Repositorio frontend | Playwright con sistema local aislado; los dobles UI se identifican por su nivel real. |
 
-| Nivel | Dónde | Estado | Aísla |
-|---|---|---|---|
-| **Unitaria** | `tests/unitarias/**` | ✅ Incluida (13 suites, 108 pruebas) | Todo — sin Express, sin HTTP, `src/db` mockeado con `jest.mock` |
-| **Componente** | `tests/componentes/**` | ✍️ Lo escribes tú | Los repositories, mockeados con `jest.mock`, y la ruta probada vía HTTP con `supertest`; o el servicio entero, doblado con un mock de Karate |
-| **Integración / caja negra** | `tests/integracion/**` | ✍️ Lo escribes tú | Nada: todo el stack real, incluidos `db.js` y `data.json` |
-| **End-to-end** | `tests/e2e/` → por la interfaz, en el repositorio del **frontend** | ✍️ Lo escribes tú | Nada: el sistema completo |
-
-Todo lo que es prueba vive bajo `tests/`, organizado **por nivel**: así la ruta de
-una prueba dice qué garantiza, y la pregunta «¿qué dejo real y qué doblo?» te lleva
-directo a la carpeta. `src/` queda solo con código de producción.
-Cada carpeta de nivel trae su propio README con la convención y un ejemplo.
-
-`npm test` corre `jest --runInBand` (en serie). Cuando escribas pruebas de integración
-que comparten `data.json`, mantenlo así: en paralelo pisarían el estado entre ellas, y
-llama a `POST /api/test/reset` al inicio de cada suite.
-
-Las dependencias `supertest` y `@karatelabs/karate` ya están en `devDependencies`. Si
-usas Karate, el proyecto trae un `.npmrc` con `ignore-scripts=true` por una limitación
-del paquete, y el lanzador ya resuelto en `tests/run-karate.js`:
-
-```bash
-npm run karate                         # todas las features de tests/
-npm run karate -- tests/integracion    # solo un nivel
-npm run karate -- --tags @componente   # por etiqueta
-```
-
-La primera corrida descarga jbang y el jar de Karate 1.5.2; puede tardar un par de
-minutos.
-
-**Nota sobre "prueba de componente":** en el syllabus ISTQB clásico, *component testing*
-es sinónimo de *unit testing*. En la pirámide moderna (Fowler), un *component test* es
-un nivel intermedio: se prueba una pieza desplegable completa a través de su interfaz
-pública, con sus colaboradores externos reemplazados por dobles.
+La carpeta facilita encontrar la prueba, pero **no cambia lo que realmente verifica**.
+Consulta los comandos y prerrequisitos en [tests/README.md](tests/README.md).
+`npm test` descubre las unitarias y el contrato; las fuentes `.jest-baseline.cjs` no se descubren;
+no ejecuta Karate ni Playwright. Para la API migrada de v1.37, usa
+`npm run karate:oficial` o `npm run karate:oficial -- CP-023`.
+Los fallos conocidos se conservan: una prueba implementada no equivale a una regla aprobada.
 
 ---
 
@@ -237,9 +242,9 @@ pública, con sus colaboradores externos reemplazados por dobles.
 | Express 4 | Servidor HTTP / routing |
 | `jsonwebtoken` + `bcryptjs` | Auth JWT y hash de contraseñas |
 | `dotenv`, `cors` | Config por `.env`, CORS |
-| Jest | Test runner — unitarias incluidas; úsalo también para componente e integración |
-| Supertest | Peticiones HTTP contra la app Express en el mismo proceso |
-| Karate DSL (`@karatelabs/karate`, Gherkin) | Opcional: pruebas de caja negra por HTTP contra el servidor real |
+| Jest | Unitarias, contrato y regresión técnica de dirección |
+| Supertest | Peticiones HTTP en las pruebas Jest que lo utilizan |
+| Karate DSL 1.5.2 (Gherkin) | API oficial v1.37 con ejecutor aislado; demos con el ejecutor original |
 | Repository pattern | `src/repositories/*` — aísla el acceso a datos de las rutas |
 | Singleton | `db.js` — un único `state` compartido vía cache de módulos de Node |
 | Unit of Work | `db.js: runInTransaction()` — colapsa varias escrituras en una sola |

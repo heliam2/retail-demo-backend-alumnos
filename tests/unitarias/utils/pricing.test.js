@@ -148,7 +148,7 @@ describe("calculateOrderTotals", () => {
     expect(res).toEqual({ error: "Cupon no existe" });
   });
 
-  it("CP-027: rechaza el segundo uso de un cupon unico sin aplicar otro descuento", () => {
+  it("CP-027: Rechazar segundo uso de cupón único o campaña general — rechaza el segundo uso de un cupon unico sin aplicar otro descuento", () => {
     // The case matrix defines the outcome; these synthetic inputs describe the
     // customer and prior redemption that pricing does not currently accept.
     const customerEmail = "cliente-cp027@example.test";

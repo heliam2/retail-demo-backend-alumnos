@@ -2,18 +2,18 @@ const express = require("express");
 const jwt = require("jsonwebtoken");
 const request = require("supertest");
 
-jest.mock("../../src/repositories/cart.repository", () => ({ getItems: jest.fn() }));
-jest.mock("../../src/repositories/product.repository", () => ({ findAll: jest.fn() }));
-jest.mock("../../src/repositories/coupon.repository", () => ({ findAll: jest.fn() }));
-jest.mock("../../src/repositories/order.repository", () => ({ findAllByUser: jest.fn() }));
-jest.mock("../../src/repositories/unit-of-work", () => ({ runInTransaction: jest.fn() }));
+jest.mock("../../../src/repositories/cart.repository", () => ({ getItems: jest.fn() }));
+jest.mock("../../../src/repositories/product.repository", () => ({ findAll: jest.fn() }));
+jest.mock("../../../src/repositories/coupon.repository", () => ({ findAll: jest.fn() }));
+jest.mock("../../../src/repositories/order.repository", () => ({ findAllByUser: jest.fn() }));
+jest.mock("../../../src/repositories/unit-of-work", () => ({ runInTransaction: jest.fn() }));
 
-const cartRepo = require("../../src/repositories/cart.repository");
-const productRepo = require("../../src/repositories/product.repository");
-const couponRepo = require("../../src/repositories/coupon.repository");
-const orderRepo = require("../../src/repositories/order.repository");
-const { JWT_SECRET } = require("../../src/middleware/auth.middleware");
-const ordersRoutes = require("../../src/routes/orders.routes");
+const cartRepo = require("../../../src/repositories/cart.repository");
+const productRepo = require("../../../src/repositories/product.repository");
+const couponRepo = require("../../../src/repositories/coupon.repository");
+const orderRepo = require("../../../src/repositories/order.repository");
+const { JWT_SECRET } = require("../../../src/middleware/auth.middleware");
+const ordersRoutes = require("../../../src/routes/orders.routes");
 
 const app = express();
 app.use(express.json());
@@ -45,7 +45,7 @@ describe("POST /api/orders/quote — component", () => {
     }]);
   });
 
-  test("CP-027 (attached matrix v1.37): rejects a second use without another discount", async () => {
+  test("CP-027: Rechazar segundo uso de cupón único o campaña general — (attached matrix v1.37): rejects a second use without another discount", async () => {
     const customerId = 27;
     const token = jwt.sign({ id: customerId, role: "customer" }, JWT_SECRET);
 

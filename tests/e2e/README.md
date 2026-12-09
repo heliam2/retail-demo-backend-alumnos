@@ -5,7 +5,7 @@
 
 ## Acá hay exactamente una
 
-`flujo-de-compra.feature` — un recorrido completo del negocio contra la API:
+`checkout/flujo-de-compra.feature` — un recorrido completo del negocio contra la API:
 registrarse, mirar el catálogo, agregar al carro, cotizar, pagar y encontrar el
 pedido en el historial. Cruza cuatro módulos en una sola secuencia donde cada
 paso depende del anterior.

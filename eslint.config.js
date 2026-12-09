@@ -22,7 +22,7 @@
 
 module.exports = [
   {
-    files: ["**/*.js"],
+    files: ["**/*.{js,cjs}"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "commonjs",
@@ -75,12 +75,16 @@ module.exports = [
      * apagando la regla para todo el proyecto. Un gate con falsos positivos se
      * deja de leer, y un gate que no se lee no es un gate.
      */
-    files: ["tests/karate-config.js"],
+    files: ["tests/karate-config.js", "tests/entrega-v137/karate-config.js", "tests/entrega-v137/support/setup.js"],
     // `java` tambien lo inyecta Karate: su motor de JS corre sobre la JVM y
     // deja alcanzable el arbol de clases de Java. Lo usamos para leer una
     // variable de ambiente (java.lang.System.getenv) y para el reloj.
-    languageOptions: { globals: { karate: "readonly", java: "readonly" } },
-    rules: { "no-unused-vars": "off" },
+    languageOptions: { globals: { karate: "readonly", Java: "readonly", java: "readonly" } },
+    rules: { "no-unused-vars": ["error", { argsIgnorePattern: "^(next|req|res)$", varsIgnorePattern: "^fn$" }] },
+  },
+  {
+    files: ["tests/entrega-v137/*.test.cjs"],
+    languageOptions: { globals: { fetch: "readonly", structuredClone: "readonly" } },
   },
   {
     // El reporte de Karate y las dependencias no son nuestro codigo.

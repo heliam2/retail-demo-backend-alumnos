@@ -1,13 +1,14 @@
 /*
  * GATE DE CONTRATO · clase 12
  *
- * Compara dos artefactos que tienen que decir lo mismo:
+ * Compara el contrato completo con todas las rutas reales de la aplicación:
  *
  *   openapi.yaml         <-- el contrato que publicamos
  *   src/routes/*.js      <-- las rutas que realmente existen
  *
- * No levanta el servidor, no hace una sola peticion HTTP y no toca data.json.
- * Solo lee el contrato y le pregunta a Express que rutas tiene montadas.
+ * No escucha puertos ni hace peticiones HTTP. Lee el contrato y el router de
+ * Express con persistencia sustituida por un doble que rechaza cualquier uso.
+ * No inicializa, lee ni escribe data.json, exista o no el archivo.
  * Por eso corre en menos de un segundo y puede vivir en la etapa de commit,
  * junto a las unitarias.
  *
@@ -28,9 +29,10 @@
 const fs = require("fs");
 const path = require("path");
 const yaml = require("js-yaml");
-const app = require("../../src/app");
+const { loadRouteInspectionApp } = require("../../helpers/route-inspection");
+const app = loadRouteInspectionApp();
 
-const RAIZ = path.join(__dirname, "..", "..");
+const RAIZ = path.join(__dirname, "..", "..", "..");
 const METODOS = ["get", "post", "put", "delete", "patch"];
 
 /* --- Lado A: lo que declara el contrato ------------------------------------ */
@@ -118,7 +120,7 @@ function comparar() {
 
 /* --- Las pruebas ----------------------------------------------------------- */
 
-describe("gate de contrato · openapi.yaml contra las rutas reales", () => {
+describe("gate de contrato · openapi.yaml contra todas las rutas reales", () => {
   const r = comparar();
 
   test("toda ruta implementada esta declarada en el contrato", () => {
@@ -134,5 +136,13 @@ describe("gate de contrato · openapi.yaml contra las rutas reales", () => {
     // vacio, las dos pruebas de arriba pasarian comparando dos listas vacias.
     expect(r.contrato.size).toBeGreaterThan(20);
     expect(r.codigo.size).toBeGreaterThan(20);
+    for (const rutas of [r.contrato, r.codigo]) {
+      expect(rutas.has("GET /api/products/:param")).toBe(true);
+      expect(rutas.has("POST /api/orders/checkout")).toBe(true);
+      expect(rutas.has("GET /api/admin/orders")).toBe(true);
+      expect(rutas.has("POST /api/products")).toBe(true);
+      expect(rutas.has("PUT /api/products/:param")).toBe(true);
+      expect(rutas.has("DELETE /api/products/:param")).toBe(true);
+    }
   });
 });

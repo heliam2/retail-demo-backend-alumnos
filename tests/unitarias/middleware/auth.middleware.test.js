@@ -75,32 +75,24 @@ describe("adminRequired", () => {
     const req = {};
     const res = mockRes();
     const next = jest.fn();
-
     adminRequired(req, res, next);
-
     expect(res.status).toHaveBeenCalledWith(403);
     expect(res.json).toHaveBeenCalledWith({ error: "Requiere rol admin" });
     expect(next).not.toHaveBeenCalled();
   });
-
   it("responde 403 si el rol no es admin", () => {
     const req = { user: { id: 1, role: "customer" } };
     const res = mockRes();
     const next = jest.fn();
-
     adminRequired(req, res, next);
-
     expect(res.status).toHaveBeenCalledWith(403);
     expect(next).not.toHaveBeenCalled();
   });
-
   it("deja pasar si el rol es admin", () => {
     const req = { user: { id: 1, role: "admin" } };
     const res = mockRes();
     const next = jest.fn();
-
     adminRequired(req, res, next);
-
     expect(next).toHaveBeenCalledTimes(1);
     expect(res.status).not.toHaveBeenCalled();
   });

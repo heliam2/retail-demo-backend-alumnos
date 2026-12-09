@@ -14,7 +14,7 @@ Feature: Cotizacion de despacho segun region de destino
     * def productId = response[0].id
 
   @CP-068 @humo
-  Scenario: Despacho gratuito a una comuna de la Region de Valparaiso
+  Scenario: CP-068: Calcular envío gratuito para comunas de la Región de Valparaíso
     Given path 'shipping', 'quote'
     And request { productId: '#(productId)', comuna: 'Valparaíso' }
     When method post
@@ -24,7 +24,7 @@ Feature: Cotizacion de despacho segun region de destino
     And match response.cost == 0
 
   @CP-069
-  Scenario: Despacho de 5000 pesos a una comuna chilena fuera de Valparaiso
+  Scenario: CP-069: Calcular envío de $5.000 fuera de la Región de Valparaíso
     Given path 'shipping', 'quote'
     And request { productId: '#(productId)', comuna: 'Temuco' }
     When method post

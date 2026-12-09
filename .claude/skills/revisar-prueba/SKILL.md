@@ -98,7 +98,7 @@ Cada uno debería venir de su capa:
 | Repo | Dónde viven los datos |
 |---|---|
 | backend | `tests/karate-config.js` · `tests/helpers/datos.js` |
-| frontend | `tests/e2e/demo-clase11/datos/fixtures.js` |
+| frontend | `tests/e2e/support/datos/fixtures.js` |
 
 La pregunta: *si mañana cambia el seed, ¿cuántos archivos hay que tocar?* Si la
 respuesta es más de uno, falta extraer.

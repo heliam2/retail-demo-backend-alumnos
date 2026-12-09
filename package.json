@@ -12,6 +12,7 @@
     "test:unitarias": "jest tests/unitarias --runInBand",
     "test:contrato": "jest tests/contrato --runInBand",
     "karate": "node tests/run-karate.js",
+    "karate:oficial": "node tests/entrega-v137/run.cjs",
     "sca": "npm audit --audit-level=high",
     "seed": "node src/seed.js"
   },

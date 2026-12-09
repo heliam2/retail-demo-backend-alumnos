@@ -7,7 +7,7 @@
  *
  * Lo usan las pruebas de componente e integracion escritas con Jest.
  * El equivalente para Karate es ../karate-config.js, y el del frontend es
- * tests/e2e/demo-clase11/datos/fixtures.js del repositorio del frontend.
+ * tests/e2e/support/datos/fixtures.js del repositorio del frontend.
  */
 
 const USUARIOS = {
