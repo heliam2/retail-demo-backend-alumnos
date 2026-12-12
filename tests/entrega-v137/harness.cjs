@@ -6,20 +6,21 @@ const suite = "tests/entrega-v137";
 
 function parseArgs(raw) {
   const args = [...raw];
-  let selected, reportPath;
+  let selected, reportPath, scope;
   while (args.length) {
     const arg = args.shift();
-    if (arg === "--report" && args.length && !reportPath) {
+    if (arg === '--scope' && !scope && args.shift() === 'candidatos-si') scope = 'candidatos-si';
+    else if (arg === "--report" && args.length && !reportPath) {
       const value = args.shift();
       if (/^(?:\\\\|\/\/|[a-z]+:\/\/)/i.test(value)) throw new Error("Report must be a local file");
       reportPath = path.resolve(value);
       if (!reportPath.endsWith(".json") || fs.existsSync(reportPath) || !fs.statSync(path.dirname(reportPath)).isDirectory()) {
         throw new Error("Choose a new JSON report path in an existing local directory");
       }
-    } else if ((/^CP-\d{3}$/.test(arg) || arg === "TECH.address-update") && !selected) selected = arg;
+    } else if ((/^CP-\d{3}$/.test(arg) || ['TECH.address-update', 'TECH.ui-smoke'].includes(arg)) && !selected) selected = arg;
     else throw new Error("Usage: npm run karate:oficial -- [CP-NNN|TECH.address-update] [--report <new.json>]");
   }
-  return { selected, reportPath };
+  return { selected, reportPath, ...(scope ? { scope } : {}) };
 }
 
 function reportPathFor(project) {
@@ -32,8 +33,9 @@ function writeReport(filename, report) {
   fs.writeFileSync(filename, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
 }
 
-function selectionTags(selected) {
-  return [selected === "TECH.address-update" ? "@technical-addresses" : selected ? "@" + selected : "@oficial-v137",
+function selectionTags(selected, scope) {
+  const scoped = scope ? require('./campaign.cjs').campaign.karate.map(id => '@' + id).join(',') : null;
+  return [selected === 'TECH.ui-smoke' ? '@technical-ui-smoke' : selected === "TECH.address-update" ? "@technical-addresses" : selected ? "@" + selected : scoped || "@oficial-v137",
     "~@CP-045", "~@CP-074"];
 }
 
@@ -63,6 +65,18 @@ function failureSummary(step, key) {
   const fixture = /controller\.feature|Fixture action failed|did not provide a loopback|isolated local runner/i.test(info);
   const scope = /^(status|match|assert)\b/i.exec(step?.name || "");
   const fields = [];
+  let mountState;
+  if (key === 'TECH.ui-smoke' && /^match mountState\b/.test(step?.name || '')) {
+    const found = /\(MAP:MAP\)\s*\r?\n\s*(\{[^\r\n]{1,512}\})/.exec(info);
+    try {
+      const value = found && JSON.parse(found[1]);
+      if (value && ['missing','html','config-request','render-request','mounted','module-error'].includes(value.phase) &&
+          [null,'TypeError','SyntaxError','ReferenceError','RangeError','Error','module-error'].includes(value.code) &&
+          Number.isSafeInteger(value.rootChildren) && value.rootChildren >= 0 && typeof value.overlay === 'boolean') {
+        mountState = { phase: value.phase, code: value.code, rootChildren: value.rootChildren, overlay: value.overlay };
+      }
+    } catch { /* Never retain raw browser diagnostics */ }
+  }
   // Only typed business numbers are retained. Never copy raw diagnostic text.
   const numeric = /\$\.(subtotal|tax|cost|discount|total|shipping)\s*\|[^\r\n]+\r?\n\s*(-?\d+)\s*\r?\n\s*(-?\d+)/g;
   for (const m of info.matchAll(numeric)) fields.push({ field: m[1], actual: Number(m[2]), expected: Number(m[3]) });
@@ -72,6 +86,7 @@ function failureSummary(step, key) {
     ...(status ? { actualStatus: Number(status[1]), expectedStatus: Number(status[2]) } : {}),
     ...(observed ? { actualStatus: Number(observed[1]), expectedStatuses: accepted.slice(1).map(Number) } : {}),
     ...(fields.length ? { fields } : {}),
+    ...(mountState ? { mountState } : {}),
     ...reviewFailureDetails(key, step.name, info),
     ...(step.line ? { line: step.line } : {}),
   };
@@ -85,7 +100,7 @@ function readCases(directory) {
     if (!Array.isArray(features)) continue;
     for (const feature of features) {
       for (const scenario of feature.elements || []) {
-        const key = scenario.name?.match(/\b(CP-\d{3}\.[a-z0-9-]+|TECH\.address-update)\b/)?.[1];
+        const key = scenario.name?.match(/\b(CP-\d{3}\.[a-z0-9-]+|TECH\.(?:address-update|ui-smoke))\b/)?.[1];
         if (!key) continue;
         const failed = (scenario.steps || []).find((step) => step.result?.status === "failed");
         const passed = !failed && Boolean(scenario.steps?.length) &&
@@ -112,6 +127,7 @@ function finishRun(run) {
   run.failed = run.cases.filter((entry) => entry.status === "failed").length;
   run.notRun = run.cases.length - run.passed - run.failed;
   if (!run.cases.length) run.blocked ||= "Zero scenarios executed";
+  if (run.cases.some(entry => entry.key === 'TECH.ui-smoke' && entry.status !== 'passed')) run.blocked ||= 'Karate UI technical smoke did not pass';
   if (!run.cleaned) run.blocked ||= "Fixture cleanup is incomplete";
   if (run.fixtures?.created !== run.cases.length || run.fixtures?.closed !== run.fixtures?.created) {
     run.blocked ||= "Scenario and fixture lifecycle counts do not match";
@@ -124,10 +140,12 @@ function finishRun(run) {
 }
 
 async function cleanupOwnedRun(run, controller, root, temp, prefix) {
+  let closed = true;
   try { await controller.close(); }
-  catch { run.blocked ||= "Owned fixture/controller close failed"; }
+  catch { closed = false; run.blocked ||= "Owned fixture/controller close failed"; }
   finally {
     run.fixtures = controller.counts();
+    if (!closed || run.process?.cleanupVerified === false) { run.cleaned = false; run.retainedTemporaryDirectory = root; return; }
     try {
       const resolved = fs.realpathSync(root);
       if (path.dirname(resolved) !== temp || !path.basename(resolved).startsWith(prefix)) {
@@ -142,4 +160,4 @@ async function cleanupOwnedRun(run, controller, root, temp, prefix) {
   }
 }
 
-module.exports = { parseArgs, reportPathFor, writeReport, selectionTags, readCases, finishRun, cleanupOwnedRun };
+module.exports = { parseArgs, reportPathFor, writeReport, selectionTags, readCases, finishRun, cleanupOwnedRun, failureSummary };

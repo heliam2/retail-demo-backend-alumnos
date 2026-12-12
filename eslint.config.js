@@ -75,12 +75,26 @@ module.exports = [
      * apagando la regla para todo el proyecto. Un gate con falsos positivos se
      * deja de leer, y un gate que no se lee no es un gate.
      */
-    files: ["tests/karate-config.js", "tests/entrega-v137/karate-config.js", "tests/entrega-v137/support/setup.js"],
+    files: [
+      "tests/karate-config.js", "tests/entrega-v137/karate-config.js", "tests/entrega-v137/support/setup.js",
+      "tests/entrega-v137/support/observe-smoke.js", "tests/entrega-v137/support/observe-ui.js",
+    ],
     // `java` tambien lo inyecta Karate: su motor de JS corre sobre la JVM y
     // deja alcanzable el arbol de clases de Java. Lo usamos para leer una
     // variable de ambiente (java.lang.System.getenv) y para el reloj.
     languageOptions: { globals: { karate: "readonly", Java: "readonly", java: "readonly" } },
-    rules: { "no-unused-vars": ["error", { argsIgnorePattern: "^(next|req|res)$", varsIgnorePattern: "^fn$" }] },
+    rules: { "no-unused-vars": ["error", {
+      argsIgnorePattern: "^(next|req|res)$", varsIgnorePattern: "^fn$", caughtErrors: "all", caughtErrorsIgnorePattern: "^ignored$",
+    }] },
+  },
+  {
+    // The delivery harness executes in Node 22, not the Karate JVM.
+    files: ["tests/entrega-v137/*.cjs"],
+    languageOptions: { globals: {
+      AbortController: "readonly", AbortSignal: "readonly", WebSocket: "readonly",
+      fetch: "readonly", clearTimeout: "readonly", setInterval: "readonly",
+      setImmediate: "readonly", __filename: "readonly",
+    } },
   },
   {
     files: ["tests/entrega-v137/*.test.cjs"],

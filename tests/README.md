@@ -49,7 +49,7 @@ Validación local: Karate, 73 variantes ejecutadas, 48 PASS/25 FAIL, ninguna sin
 
 Referencia: matriz v1.37, **74 IDs**, SHA-256 `a2198300624d06f5043a0b256873cc00f0d5140a927310d00436dd607f4a84f8`. No se distribuye el Excel privado ni se requiere el repositorio del curso.
 
-Inventario global: **63 IDs con automatización**, seis sin implementar (CP-056/057/059/062/063/071), CP-061 manual y cuatro excluidos (CP-008/009/045/074). Hay 59 implementaciones completas respecto del inventario y cuatro parciales: CP-023/037/038/048. La selección y el resultado no equivalen a aprobación.
+De los 74 IDs del Excel original, **54 tienen automatización vigente**, seis están sin implementar (CP-056/057/059/062/063/071), CP-061 es manual y trece quedan fuera del inventario activo (CP-001/008/009/012/013/029/031/037/038/041/045/055/074). Hay 52 implementaciones completas respecto del inventario y dos parciales: CP-023/048. CP-023 y CP-069 tienen variantes en Karate y Playwright y se cuentan una sola vez en el balance conjunto. La selección y el resultado no equivalen a aprobación.
 
 Snapshot local del 9 de diciembre de 2026: 30 IDs automatizados sin fallos observados, 32 con al menos un fallo y 1 parcial con subprueba verde. CP-061 requiere revisión humana y no se cuenta como aprobación automatizada.
 

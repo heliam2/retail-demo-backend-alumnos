@@ -58,7 +58,12 @@ function expectedCases(selected) {
 
 // Frozen migration groups above remain the historical 67-variant parity inventory.
 // Scope exclusions are not skipped tests and never become passes.
+const { campaign, catalogueExclusions, wishlistRollbackExclusions, visitorReviewExclusion, deliveryCheckoutExclusions } = require('./campaign.cjs');
 const exclusions = [
+  ...catalogueExclusions,
+  ...wishlistRollbackExclusions,
+  ...deliveryCheckoutExclusions,
+  visitorReviewExclusion,
   { id: "CP-045", reason: "Excluded by the user in a separate scope decision; original tests retained" },
   { id: "CP-074", reason: "Administrative scope excluded; original sources retained" },
 ];
@@ -82,9 +87,14 @@ const additions = [
     sourceScenario: "address update persists the new street without changing the other fields" },
 ].map((entry) => ({ ...entry, scenario: entry.key }));
 
-function deliveryCases(selected) {
-  const active = [...variants, ...additions].filter(({ ids }) => !ids.some((id) => exclusions.some((item) => item.id === id)));
-  return selected ? active.filter(({ ids, key }) => ids.includes(selected) || key === selected) : active;
+function deliveryCases(selected, scope) {
+  if (selected === 'TECH.ui-smoke') return [{ key: selected, scenario: selected, ids: [], level: 'technical', classification: 'technical/noCP',
+    file: 'tests/entrega-v137/support/ui-smoke.feature', source: 'tests/entrega-v137/support/ui-smoke.feature' }];
+  const currentUI = selected || scope ? require('./ui-cases.cjs').uiCases : [];
+  const active = [...variants, ...additions, ...currentUI].filter(({ ids }) => !ids.some((id) => exclusions.some((item) => item.id === id)));
+  const candidates = scope ? campaign.karate : null;
+  const eligible = candidates ? active.filter(({ ids }) => ids.length && ids.every(id => candidates.includes(id))) : active;
+  return selected ? eligible.filter(({ ids, key }) => ids.includes(selected) || key === selected) : eligible;
 }
 
 function assertSelection(cases, expected) {

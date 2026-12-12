@@ -59,7 +59,7 @@ function prepareState(preset) {
     state.addresses[customer.id] = [{ id: state.nextIds.address++, ...delivery.address }];
   }
   if (preset === "half-up") {
-    state.products[0].price = 9945;
+    state.products[0].price = 8945;
     state.coupons = [{
       code: "V137HALFUP10", active: true, expiresAt: unexpired, minOrderAmount: 0, discountPercent: 10,
     }];
@@ -113,7 +113,10 @@ function installModuleDouble(source, relative, exports) {
   require.cache[id] = { id, filename: id, loaded: true, exports };
 }
 
-async function startScenario(root, project, input, observeSensitive = () => {}) {
+async function startScenario(root, project, input, observeSensitive = () => {}, signal) {
+  if (['ui-component', 'ui-integration', 'ui-smoke'].includes(input.kind)) {
+    return require('./ui-fixtures.cjs').startUIScenario(root, project, input, observeSensitive, signal);
+  }
   const { kind, preset = "empty", quote } = input;
   if (!kinds.has(kind) || !presets.has(preset)) throw new Error("Unknown fixture");
   const directory = fs.mkdtempSync(path.join(root, "scenario-"));
@@ -194,9 +197,9 @@ async function startScenario(root, project, input, observeSensitive = () => {}) 
           return { accounts: state.users.length, hashChanged: state.users.find((u) => u.id === customer.id)?.password !== initialHash, writes };
         }
         const disk = fs.readFileSync(diskPath, "utf8");
-        const { carts, orders, reviews, users, addresses } = JSON.parse(disk);
+        const { carts, orders, reviews, users, addresses, wishlists } = JSON.parse(disk);
         return {
-          carts, orders, reviews, addresses,
+          carts, orders, reviews, addresses, wishlists,
           users: users.map(({ id, email, name, role, phone, birthDate }) => ({ id, email, name, role, phone, birthDate })),
           liveOrderCount: db.getState().orders.length,
           diskSha: sha(disk), stateSha: sha(JSON.stringify(JSON.parse(disk))),
@@ -247,15 +250,21 @@ async function startScenario(root, project, input, observeSensitive = () => {}) 
 async function startController(root, project, secret, observeSensitive) {
   const app = express();
   let current;
+  let starting;
+  let retained = false;
+  const cancellation = new AbortController();
   let busy = false;
   const releaseOperation = () => { busy = false; };
   let created = 0;
   let closed = 0;
+  const diagnostics = new Map();
   const setCurrent = (scenario) => { current = scenario; };
   app.use((req, res, next) => req.get("x-v137-fixture") === secret ? next() : res.sendStatus(404));
   app.use(express.json({ limit: "16kb" }));
   async function closeScenario() {
     if (!current) return;
+    const probe = current.diagnostic?.();
+    if (probe) diagnostics.set(created, probe);
     await current.close();
     setCurrent(undefined);
     closed++;
@@ -267,13 +276,17 @@ async function startController(root, project, secret, observeSensitive) {
     try {
       if (action === "start") {
         if (current) return res.status(409).json({ error: "Previous scenario fixture is still active" });
-        setCurrent(await startScenario(root, project, input, observeSensitive));
+        const operation = startScenario(root, project, input, observeSensitive, cancellation.signal);
+        starting = operation;
+        try { setCurrent(await operation); }
+        finally { if (starting === operation) starting = null; }
         created++;
         return res.json(current.metadata);
       }
       if (action === "close") { await closeScenario(); return res.json({ ok: true }); }
       if (!current) return res.status(409).json({ error: "No active scenario fixture" });
       if (action === "snapshot") return res.json(current.snapshot());
+      if (action === 'ui-action') { current.uiAction(input); return res.json({ ok: true }); }
       if (action === "clock") current.setClock(input.time);
       else if (action === "product") current.prepareProduct(input);
       else if (action === "fail-next-state") return res.json(current.failNextStateRead());
@@ -281,6 +294,7 @@ async function startController(root, project, secret, observeSensitive) {
       else return res.sendStatus(404);
       return res.json({ ok: true });
     } catch (error) {
+      if (error.code === 'QA_UI_RETAINED') retained = true;
       // Error text stays diagnostic only; never reflect a request or fixture payload.
       return res.status(500).json({ error: "Fixture action failed: " + (error.code || error.message) });
     } finally {
@@ -292,9 +306,14 @@ async function startController(root, project, secret, observeSensitive) {
     url: server.url,
     secret,
     counts: () => ({ created, closed }),
+    diagnostics: () => [...diagnostics.values()],
+    interrupt: () => cancellation.abort(),
     async close() {
+      cancellation.abort();
+      if (starting) { try { await starting; } catch { /* startup records retained resources */ } }
       try { await closeScenario(); }
       finally { await server.close(); }
+      if (retained) throw new Error('Owned UI startup resources retained');
     },
   };
 }

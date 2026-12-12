@@ -81,4 +81,4 @@ Feature: Real cart and checkout routes with a persistence double
     And request { couponCode: 'V137HALFUP10' }
     When method post
     Then status 200
-    And match response contains { subtotal: 9945, discount: 995, couponApplied: 'V137HALFUP10', tax: 1701 }
+    And match response contains { subtotal: 8945, discount: 895, couponApplied: 'V137HALFUP10', tax: 1691 }

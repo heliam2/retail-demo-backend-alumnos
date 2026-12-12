@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "runDateSantiago": "2026-12-12",
+  "scope": "candidatos-si",
+  "environment": "local-isolated-synthetic-data",
+  "countingMode": "cp-by-tool",
+  "uniqueCases": 43,
+  "counts": {
+    "planned": 45,
+    "executed": 45,
+    "passed": 24,
+    "failed": 21,
+    "blocked": 0,
+    "notRun": 0
+  },
+  "byTool": {
+    "Karate": {
+      "planned": 43,
+      "executed": 43,
+      "passed": 24,
+      "failed": 19,
+      "blocked": 0,
+      "notRun": 0
+    },
+    "Playwright": {
+      "planned": 2,
+      "executed": 2,
+      "passed": 0,
+      "failed": 2,
+      "blocked": 0,
+      "notRun": 0
+    }
+  },
+  "excludedFromFinal": [
+    "CP-015",
+    "CP-037",
+    "CP-038",
+    "CP-039",
+    "CP-047"
+  ],
+  "checkout": [
+    {
+      "cp": "CP-023",
+      "tool": "Karate",
+      "status": "passed",
+      "variants": [
+        {
+          "variant": "CP-023.quote",
+          "status": "passed",
+          "riskTrace": {
+            "ids": [
+              "R5",
+              "R7",
+              "R8"
+            ],
+            "coverage": "documentary"
+          }
+        }
+      ]
+    },
+    {
+      "cp": "CP-023",
+      "tool": "Playwright",
+      "status": "failed",
+      "variants": [
+        {
+          "variant": "CP-023-01",
+          "status": "failed",
+          "riskTrace": {
+            "ids": [
+              "R5",
+              "R7",
+              "R8"
+            ],
+            "coverage": "documentary"
+          }
+        }
+      ]
+    },
+    {
+      "cp": "CP-069",
+      "tool": "Karate",
+      "status": "failed",
+      "variants": [
+        {
+          "variant": "CP-069.temuco",
+          "status": "failed",
+          "riskTrace": {
+            "ids": [
+              "R2"
+            ],
+            "coverage": "direct"
+          }
+        }
+      ]
+    },
+    {
+      "cp": "CP-069",
+      "tool": "Playwright",
+      "status": "failed",
+      "variants": [
+        {
+          "variant": "CP-069-01",
+          "status": "failed",
+          "riskTrace": {
+            "ids": [
+              "R2"
+            ],
+            "coverage": "direct"
+          }
+        }
+      ]
+    }
+  ],
+  "runs": {
+    "Karate": {
+      "version": "1.5.2",
+      "startedUtc": "2026-12-12T03:57:03.386Z",
+      "endedUtc": "2026-12-12T04:02:40.832Z",
+      "exitCode": 1,
+      "variants": {
+        "expected": 85,
+        "passed": 57,
+        "failed": 28,
+        "notRun": 0
+      }
+    },
+    "Playwright": {
+      "version": "1.65.1",
+      "startedUtc": "2026-12-12T03:57:03.126Z",
+      "endedUtc": "2026-12-12T03:57:22.590Z",
+      "exitCode": 1,
+      "variants": {
+        "expected": 2,
+        "passed": 0,
+        "failed": 2,
+        "executed": 2
+      }
+    }
+  }
+}

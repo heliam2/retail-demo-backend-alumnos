@@ -164,17 +164,18 @@ test("actual generated fixture secrets reach only the in-memory report observer 
   }
 });
 
-test("cleanup failures remain explicit blocked evidence while the owned raw tree is still removed", async () => {
+test("cleanup failures retain owned raw trees until resource shutdown is verified", async () => {
   const { cleanupOwnedRun } = require("./harness.cjs");
   const temp = fs.realpathSync(os.tmpdir());
   const root = fs.mkdtempSync(path.join(temp, "qa-native-cleanup-"));
   fs.writeFileSync(path.join(root, "raw-secret.json"), "PRIVATE_RAW_SENTINEL");
   const run = {};
   await cleanupOwnedRun(run, { close: async () => { throw new Error("close failure"); }, counts: () => ({ created: 1, closed: 0 }) }, root, temp, "qa-native-cleanup-");
-  assert.equal(run.cleaned, true);
+  assert.equal(run.cleaned, false);
   assert.match(run.blocked, /cleanup|close/i);
   assert.deepEqual(run.fixtures, { created: 1, closed: 0 });
-  assert.equal(fs.existsSync(root), false);
+  assert.equal(fs.existsSync(root), true);
+  fs.rmSync(root, { recursive: true }); // Synthetic test tree has no child resources.
   const unrelated = fs.mkdtempSync(path.join(temp, "qa-unrelated-"));
   try {
     const bad = {};

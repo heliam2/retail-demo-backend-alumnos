@@ -7,6 +7,8 @@ const { startController } = require("./fixtures.cjs");
 const { assertSelection, deliveryCases, exclusions } = require("./migration-cases.cjs");
 const { parseArgs, reportPathFor, writeReport, readCases, selectionTags, finishRun, cleanupOwnedRun } = require("./harness.cjs");
 const { nativePathFor, sanitizeText, assertSanitized, fixtureSensitive, publishNative, artifactLedger } = require("./native-report.cjs");
+const { superviseChild } = require('./ui-process.cjs');
+const { campaign, summarizeCases } = require('./campaign.cjs');
 
 const project = path.resolve(__dirname, "../..");
 const suite = "tests/entrega-v137";
@@ -55,7 +57,7 @@ function gitHead() {
   return result.status === 0 && /^[a-f0-9]{40}$/i.test(result.stdout.trim()) ? result.stdout.trim() : null;
 }
 
-function launch(args, control, secret) {
+function launch(args, control, secret, onInterrupt) {
   const executable = jbang();
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
@@ -86,19 +88,14 @@ function launch(args, control, secret) {
   } else child = spawn(executable, processArgs, settings);
   // Requests and credentials must not appear in this runner's terminal or durable evidence.
   let cliHint = "";
-  for (const stream of [child.stdout, child.stderr]) {
-    stream.on("data", (part) => {
-      const version = part.toString().match(/Karate version:\s*([0-9.]+)/);
-      if (version) cliHint = version[1];
+  const cancellation = new AbortController();
+  const interrupt = () => { onInterrupt?.(); cancellation.abort(); };
+  return superviseChild(child, { signal: cancellation.signal, setup() {
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', part => {
+      const version = part.toString().match(/Karate version:\s*([0-9.]+)/); if (version) cliHint = version[1];
     });
-  }
-  const interrupt = () => child.kill();
-  process.once("SIGINT", interrupt);
-  process.once("SIGTERM", interrupt);
-  return new Promise((resolve, reject) => {
-    child.once("error", reject);
-    child.once("close", (code, signal) => resolve({ code, signal, version: cliHint || null }));
-  }).finally(() => {
+    process.once('SIGINT', interrupt); process.once('SIGTERM', interrupt);
+  } }).then(result => ({ ...result, version: cliHint || null })).finally(() => {
     process.removeListener("SIGINT", interrupt);
     process.removeListener("SIGTERM", interrupt);
   });
@@ -106,32 +103,42 @@ function launch(args, control, secret) {
 
 async function main() {
   if (process.env.BASE_URL) throw new Error("BASE_URL is not allowed; the official runner owns its loopback target");
-  const { selected, reportPath: suppliedReportPath } = parseArgs(process.argv.slice(2));
+  const { selected, reportPath: suppliedReportPath, scope } = parseArgs(process.argv.slice(2));
   const reportPath = suppliedReportPath || reportPathFor(project);
   const htmlDirectory = nativePathFor(project);
   const ledgerPath = reportPath.replace(/\.json$/, ".artifacts.json");
   if (fs.existsSync(ledgerPath)) throw new Error("Artifact ledger path already exists");
   const sensitive = new Set(fixtureSensitive());
-  const expected = deliveryCases(selected);
+  const expected = deliveryCases(selected, scope);
   if (!expected.length) throw new Error(selected + " is outside the active backend delivery scope");
+  const frontendProject = path.resolve(project, '../retail-demo-frontend-alumnos');
+  const provenanceModule = path.join(frontendProject, 'tests/e2e/local-provenance.cjs');
+  const captureProvenance = fs.existsSync(provenanceModule) ? require(provenanceModule).captureProvenance : null;
+  const provenance = captureProvenance ? captureProvenance(frontendProject, project) : null;
+  if (expected.some(entry => entry.runtime === 'karate-ui' || entry.key === 'TECH.ui-smoke') && !provenance) {
+    throw new Error('The sibling frontend and its provenance module are required for Karate UI');
+  }
   const temp = fs.realpathSync(os.tmpdir());
   const root = fs.mkdtempSync(path.join(temp, prefix));
   const output = path.join(root, "reports");
   const run = {
     id: randomUUID(), startedUtc: now(), mode: "local synthetic fixtures / v137-local",
-    command: "npm.cmd run karate:oficial" + (selected ? " -- " + selected : ""),
+    command: "npm.cmd run karate:oficial" + (selected || scope ? ' --' : '') + (scope ? ' --scope ' + scope : '') + (selected ? ' ' + selected : ''),
     cwd: project, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     authorization: sanitizeText(process.env.QA_V137_AUTHORIZATION_REF?.trim() || "not-recorded"),
     operator: sanitizeText(process.env.QA_V137_OPERATOR?.trim() || "not-recorded"),
     evidencePolicy: "Sanitized JSON and native HTML written locally; raw temporary reports deleted; this runner does not upload artifacts. Invocation alone does not establish authorization.",
-    selected: selected || "official backend delivery", exclusions, backendCommit: gitHead(), sourceSha256: hashSources(),
+    selected: selected || "official backend delivery", scope: scope || 'full', exclusions: scope ? campaign.exclusions : exclusions, backendCommit: gitHead(), sourceSha256: hashSources(),
     sourceSnapshot: snapshotInputs(expected),
+    provenance,
     dataSha256: fs.existsSync(path.join(project, "data.json")) ? createHash("sha256").update(fs.readFileSync(path.join(project, "data.json"))).digest("hex") : null,
     html: { status: "withheld", reason: "Native HTML has not passed safety and consistency verification" },
-    karate: "1.5.2", node: process.version, fixture: "isolated Express; real disk for integration, exact doubles for components",
+    karate: "1.5.2", node: process.version, fixture: "owned isolated API and React fixtures; see the explicit boundary and runtime of each variant",
     expected: expected.length, manifest: expected.map((entry) => ({ ...entry,
       command: "npm.cmd run karate:oficial -- " + (entry.ids[0] || entry.key),
-      fixture: entry.level === "componentes" ? "real routes / dependency doubles / synthetic state" : "real routes, repositories and disposable disk / synthetic state",
+      fixture: entry.runtime === 'karate-ui' || entry.key === 'TECH.ui-smoke'
+        ? 'real React target, AuthProvider, router and api.js / controlled HTTP transport / owned browser and frontend copy'
+        : entry.level === "componentes" ? "real routes / dependency doubles / synthetic state" : "real routes, repositories and disposable disk / synthetic state",
       cleanup: "Close owned loopback server and remove owned scenario copy after each independent scenario",
     })), cases: [],
   };
@@ -146,9 +153,12 @@ async function main() {
   // Retain the controller's secret only in memory and the child process environment.
   try {
     const args = ["-T", "1", "-g", suite, "-e", "v137-local", "-o", root, "-r", output, "-f", "html,cucumber:json",
-      ...selectionTags(selected).flatMap((tag) => ["-t", tag]), suite];
+      ...selectionTags(selected, scope).flatMap((tag) => ["-t", tag]), suite];
     run.selection = args.map((arg) => arg === root || arg === output ? "<temporary directory>" : arg);
-    run.process = await launch(args, controller.url, controller.secret);
+    run.process = await launch(args, controller.url, controller.secret, () => controller.interrupt());
+    if (run.process.blocked) run.blocked = run.process.blocked;
+    if (run.process.interrupted) run.blocked = 'Execution interrupted or exceeded its safety deadline';
+    if (!run.process.cleanupVerified) run.blocked = 'Owned Karate process tree shutdown was not verified';
     run.cases = readCases(output);
     if (run.process.version !== "1.5.2") throw new Error("Could not verify Karate 1.5.2 at execution");
     assertSelection(run.cases, expected);
@@ -161,11 +171,14 @@ async function main() {
     await cleanupOwnedRun(run, controller, root, temp, prefix);
   }
   run.endedUtc = now();
+  run.uiDiagnostics = controller.diagnostics();
   run.sourceSnapshotAfter = snapshotInputs(expected);
   run.inputsUnchanged = JSON.stringify(run.sourceSnapshot) === JSON.stringify(run.sourceSnapshotAfter);
+  if (captureProvenance && captureProvenance(frontendProject, project).inputFingerprintSha256 !== provenance.inputFingerprintSha256) run.inputsUnchanged = false;
   run.dataSha256After = fs.existsSync(path.join(project, "data.json")) ? createHash("sha256").update(fs.readFileSync(path.join(project, "data.json"))).digest("hex") : null;
   if (!run.inputsUnchanged || run.dataSha256 !== run.dataSha256After) run.blocked ||= "Execution inputs changed during the run";
   run.exitCode = finishRun(run);
+  run.cpBalance = summarizeCases(run.cases, [...new Set(expected.flatMap(entry => entry.ids))].sort(), expected);
   if ((!run.cleaned || run.blocked) && run.html.status === "usable") {
     // Only this run can own this exclusive, validated destination.
     fs.rmSync(htmlDirectory, { recursive: true });

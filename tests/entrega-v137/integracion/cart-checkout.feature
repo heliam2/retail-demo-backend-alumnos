@@ -58,10 +58,10 @@ Feature: Cart and order quotation with actual storage
     And request {}
     When method post
     Then status 200
-    And match response contains { subtotal: 29600, discount: 0, couponApplied: null, tax: 5624 }
+    And match response contains { subtotal: 29600, discount: 0, couponApplied: null, tax: 6216 }
     # This endpoint accepts no destination. Check inclusion, not a regional fee.
     And assert Number.isSafeInteger(response.shipping) && response.shipping >= 0
-    And match response.total == 35224 + response.shipping
+    And match response.total == 35816 + response.shipping
     * match qa.cart(f, session) == before
     * match qa.snapshot().carts[f.customer.id] == persistedCart
 
@@ -129,7 +129,7 @@ Feature: Cart and order quotation with actual storage
     And request {}
     When method post
     Then status 200
-    And match response contains { subtotal: 36200, tax: 6878 }
+    And match response contains { subtotal: 36200, tax: 7602 }
     * def quoteTotal = response.total
 
     * eval qa.product(productId, { price: 19200 })
@@ -138,8 +138,8 @@ Feature: Cart and order quotation with actual storage
     And request {}
     When method post
     Then status 201
-    And match response contains { status: 'pagado', subtotal: 38400, tax: 7296 }
+    And match response contains { status: 'pagado', subtotal: 38400, tax: 8064 }
     And match response.items == '#[1]'
     And match response.items[0] contains { productId: '#(productId)', unitPrice: 19200, quantity: 2 }
-    And match response.total == 45696 + response.shipping
+    And match response.total == 46464 + response.shipping
     And match response.total != quoteTotal

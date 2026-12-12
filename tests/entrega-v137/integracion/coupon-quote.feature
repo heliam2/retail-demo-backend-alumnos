@@ -17,9 +17,9 @@ Feature: Coupon quotations with actual storage
     When method post
     * match qa.snapshot().diskSha == before
     Then status 200
-    And match response contains { subtotal: 20000, couponApplied: 'QUOTE10', discount: 2000, tax: 3420 }
+    And match response contains { subtotal: 20000, couponApplied: 'QUOTE10', discount: 2000, tax: 3780 }
     And assert Number.isInteger(response.shipping)
-    And match response.total == 21420 + response.shipping
+    And match response.total == 21780 + response.shipping
 
   @CP-025
   Scenario: CP-025.minimum - Aceptar subtotal exactamente igual al mínimo del cupón

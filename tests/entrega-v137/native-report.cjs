@@ -141,7 +141,7 @@ function validateNative(files, cases) {
     for (const record of selected) {
       const scenario = scenarios.filter((s) => s.match(/<span class="scenario-name">([^<]*)<\/span>/)?.[1].startsWith(record.key + " "));
       const block = scenario[0];
-      const key = /^(?:CP-\d{3}\.[a-z0-9-]+|TECH\.address-update)$/.test(record.key) ? record.key : "unrecognized";
+      const key = /^(?:CP-\d{3}\.[a-z0-9-]+|TECH\.(?:address-update|ui-smoke))$/.test(record.key) ? record.key : "unrecognized";
       if (scenario.length !== 1) throw new Error("Native scenario name mismatch [key=" + key + ";matches=" + scenario.length + "]");
       const nativeStatus = block.match(/class="scenario-time (passed|failed)"/)?.[1] || "missing";
       if (nativeStatus !== record.status) throw new Error("Native scenario outcome mismatch [key=" + key + ";actual=" + nativeStatus + ";expected=" + record.status + "]");
