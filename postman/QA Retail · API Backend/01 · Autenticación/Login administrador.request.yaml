@@ -1,0 +1,20 @@
+$kind: http-request
+description: Guarda el token en la variable adminToken.
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "admin@demo.cl",
+      "password": "Admin1234"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status 200", () => pm.response.to.have.status(200));
+      pm.collectionVariables.set('adminToken', pm.response.json().token);
+    language: text/javascript
+order: 2000

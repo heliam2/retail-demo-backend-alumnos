@@ -1,0 +1,17 @@
+$kind: http-request
+description: Prueba otros códigos de cupón y compara las respuestas.
+url: "{{baseUrl}}/orders/quote"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "couponCode": "BIENVENIDO10"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{clientToken}}"
+order: 2000

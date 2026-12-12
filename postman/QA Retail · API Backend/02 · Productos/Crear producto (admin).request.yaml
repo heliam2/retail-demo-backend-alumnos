@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{baseUrl}}/products"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "sku": "DEMO-001",
+      "name": "Producto de prueba",
+      "description": "Creado desde Postman",
+      "price": 9990,
+      "stock": 10,
+      "category": "Accesorios",
+      "imageUrl": ""
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set('newProductId', pm.response.json().id);
+    language: text/javascript
+order: 6000

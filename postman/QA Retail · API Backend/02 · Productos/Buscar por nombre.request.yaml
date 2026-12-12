@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/products?search=polera"
+method: GET
+queryParams:
+  search: polera
+order: 3000

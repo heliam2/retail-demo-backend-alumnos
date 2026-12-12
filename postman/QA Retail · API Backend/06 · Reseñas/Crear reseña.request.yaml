@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/reviews"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "productId": 1,
+      "rating": 5,
+      "comment": "Muy buen producto"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{clientToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status 200 o 201", () => pm.expect([200,201]).to.include(pm.response.code));
+      if (pm.response.code === 201) pm.collectionVariables.set('reviewId', pm.response.json().id);
+    language: text/javascript
+order: 2000

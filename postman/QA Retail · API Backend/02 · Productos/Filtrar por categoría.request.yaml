@@ -1,0 +1,7 @@
+$kind: http-request
+description: Cambia el valor de category por otra categoría del catálogo.
+url: "{{baseUrl}}/products?category=Calzado"
+method: GET
+queryParams:
+  category: Calzado
+order: 2000

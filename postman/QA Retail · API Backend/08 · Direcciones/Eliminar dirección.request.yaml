@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{baseUrl}}/addresses/{{addressId}}"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{clientToken}}"
+order: 4000

@@ -1,0 +1,21 @@
+$kind: http-request
+description: Guarda el token en la variable de colección clientToken.
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "cliente@demo.cl",
+      "password": "Demo1234"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status 200", () => pm.response.to.have.status(200));
+      const t = pm.response.json().token;
+      pm.collectionVariables.set('clientToken', t);
+    language: text/javascript
+order: 1000

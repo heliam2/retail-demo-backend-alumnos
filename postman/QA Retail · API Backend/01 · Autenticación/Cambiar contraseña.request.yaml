@@ -1,0 +1,18 @@
+$kind: http-request
+description: Se deja la misma contraseña para no romper el login de demo.
+url: "{{baseUrl}}/auth/password"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "currentPassword": "Demo1234",
+      "newPassword": "Demo1234"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{clientToken}}"
+order: 6000

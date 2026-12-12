@@ -1,0 +1,18 @@
+$kind: http-request
+description: Requiere haber creado un producto antes.
+url: "{{baseUrl}}/products/{{newProductId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "price": 12990,
+      "stock": 8
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+order: 7000

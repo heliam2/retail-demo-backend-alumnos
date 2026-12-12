@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{baseUrl}}/reviews/{{reviewId}}"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{clientToken}}"
+order: 3000

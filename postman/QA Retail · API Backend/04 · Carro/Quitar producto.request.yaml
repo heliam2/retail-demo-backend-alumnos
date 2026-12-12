@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{baseUrl}}/cart/items/{{productId}}"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{clientToken}}"
+order: 4000

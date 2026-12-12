@@ -1,0 +1,19 @@
+$kind: http-request
+description: El email lleva la marca de tiempo para que sea único en cada envío.
+url: "{{baseUrl}}/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "alumno{{$timestamp}}@demo.cl",
+      "password": "Clave123",
+      "name": "Alumno Demo"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test("Status 201", () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 3000

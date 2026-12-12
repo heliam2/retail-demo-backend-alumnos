@@ -1,0 +1,17 @@
+$kind: http-request
+description: "Estados esperados del flujo: pagado, enviado, entregado, cancelado."
+url: "{{baseUrl}}/admin/orders/{{orderId}}/status"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "enviado"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+order: 3000

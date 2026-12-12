@@ -9,7 +9,7 @@ Feature: Validacion de cupones en la cotizacion del pedido
   # que verifica lo mismo pero en aislamiento.
 
   Background:
-    * url baseUrl
+    * url 'http://localhost:4000/api'
 
     # CAPA 2 - datos de prueba.
     # Este bloque corre antes de CADA escenario: todos parten del mismo seed.

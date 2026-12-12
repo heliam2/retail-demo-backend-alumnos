@@ -1,0 +1,23 @@
+$kind: http-request
+description: "Sí modifica datos: descuenta stock, crea el pedido y vacía el carro. Guarda el id del pedido."
+url: "{{baseUrl}}/orders/checkout"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "couponCode": "BIENVENIDO10"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{clientToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set('orderId', pm.response.json().id);
+    language: text/javascript
+order: 3000

@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/addresses"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "label": "Casa",
+      "street": "Av. Providencia 1234",
+      "city": "Providencia",
+      "region": "Región Metropolitana",
+      "isDefault": true
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{clientToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set('addressId', pm.response.json().id);
+    language: text/javascript
+order: 2000

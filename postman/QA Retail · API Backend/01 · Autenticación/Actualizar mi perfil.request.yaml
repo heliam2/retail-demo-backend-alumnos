@@ -1,0 +1,20 @@
+$kind: http-request
+description: Prueba otros valores de teléfono, RUT y fecha para ver las validaciones.
+url: "{{baseUrl}}/auth/me"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Cliente Demo",
+      "phone": "+56 9 1234 5678",
+      "rut": "12.345.678-5",
+      "birthDate": "1990-05-20"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{clientToken}}"
+order: 5000

@@ -1,0 +1,18 @@
+$kind: http-request
+description: Prueba con distintas comunas y observa plazo y costo.
+url: "{{baseUrl}}/shipping/quote"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "productId": 1,
+      "comuna": "Providencia"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test("Status 200", () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 1000
